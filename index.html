@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI Companion</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10101c;
+  color: white;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+main {
+  max-width: 480px;
+  margin: auto;
+  text-align: center;
+}
+h1 { margin-top: 15px; }
+.avatar {
+  width: 110px;
+  height: 110px;
+  margin: 35px auto 15px;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#a855f7,#ec4899);
+  display: grid;
+  place-items: center;
+  font-size: 55px;
+  box-shadow: 0 0 35px #a855f788;
+}
+.subtitle { color: #b8b5ca; }
+#chat {
+  background: #1d1c2d;
+  border-radius: 16px;
+  padding: 16px;
+  min-height: 130px;
+  margin: 25px 0;
+  text-align: left;
+}
+.message { margin: 10px 0; line-height: 1.5; }
+input[type="text"] {
+  width: 100%;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #45415d;
+  background: #242236;
+  color: white;
+  font-size: 16px;
+}
+.buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+button {
+  flex: 1;
+  padding: 14px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #8b5cf6;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+}
+button:active { opacity: .7; }
+#camera { display: none; }
+#preview {
+  max-width: 100%;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+#status {
+  color: #c4b5fd;
+  font-size: 13px;
+  margin-top: 16px;
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>My AI Companion ❤️</h1>
+  <div class="avatar">🤖</div>
+  <h2>Hello! I'm your AI.</h2>
+  <p class="subtitle">Your personal assistant is coming to life.</p>
+
+  <div id="chat" aria-live="polite">
+    <div class="message">
+      <b>AI:</b> Hello! I'm excited to meet you. What's your name?
+    </div>
+  </div>
+
+  <input id="input" type="text"
+    placeholder="Talk to me..." />
+
+  <div class="buttons">
+    <button onclick="sendMessage()">Send</button>
+    <button onclick="listen()">🎤 Speak</button>
+  </div>
+
+  <div class="buttons">
+    <button onclick="document.getElementById('camera').click()">
+      📷 Camera
+    </button>
+    <button onclick="speak('Hello! Nice to meet you!')">
+      🔊 Test voice
+    </button>
+  </div>
+
+  <input id="camera" type="file"
+    accept="image/*" capture="environment" />
+
+  <img id="preview" alt="Your camera photo preview" hidden>
+  <div id="status">Prototype ready!</div>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const statusText = document.getElementById("status");
+
+function addMessage(who, text) {
+  const div = document.createElement("div");
+  div.className = "message";
+  const bold = document.createElement("b");
+  bold.textContent = who + ": ";
+  div.appendChild(bold);
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    statusText.textContent = "Speech isn't supported here.";
+    return;
+  }
+  speechSynthesis.cancel();
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "en-US";
+  speechSynthesis.speak(voice);
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage("You", text);
+  input.value = "";
+
+  const reply = "I heard you say: " + text +
+    ". My AI brain is coming soon!";
+  addMessage("AI", reply);
+  speak(reply);
+}
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") sendMessage();
+});
+
+function listen() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    statusText.textContent =
+      "Voice recognition isn't available here yet. Try iPhone keyboard dictation.";
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "en-US";
+  recognition.onstart = () => {
+    statusText.textContent = "Listening...";
+  };
+  recognition.onresult = (event) => {
+    input.value = event.results[0][0].transcript;
+    statusText.textContent = "I heard you!";
+    sendMessage();
+  };
+  recognition.onerror = () => {
+    statusText.textContent = "Couldn't hear you. Try again.";
+  };
+  recognition.onend = () => {
+    if (statusText.textContent === "Listening...") {
+      statusText.textContent = "Ready!";
+    }
+  };
+  recognition.start();
+}
+
+document.getElementById("camera").addEventListener(
+  "change", function() {
+    const file = this.files[0];
+    if (!file) return;
+    const preview = document.getElementById("preview");
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    addMessage("AI", "I can see your photo preview! Image understanding comes next.");
+    statusText.textContent = "Photo selected!";
+  }
+);
+</script>
+</body>
+</html>
